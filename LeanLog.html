@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeanLog 專業營養紀錄</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f7f7f7; color: #333; }
+  .card { background: #fff; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+  input, button { padding: 10px; margin: 5px 0; width: 100%; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
+  button { background: #ff6b6b; color: #fff; border: none; cursor: pointer; }
+  .progress-bar { background: #eee; height: 15px; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+  .progress-fill { background: #ff6b6b; height: 100%; width: 0%; transition: width 0.3s; }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h3>今日總營養統計</h3>
+    <p>熱量: <span id="totalCal">0</span> / 1800 kcal</p>
+    <div class="progress-bar"><div id="calProgress" class="progress-fill"></div></div>
+    <p>蛋白質: <span id="totalPro">0</span>g | 脂肪: <span id="totalFat">0</span>g | 碳水: <span id="totalCarb">0</span>g</p>
+  </div>
+
+  <div class="card">
+    <h3>新增飲食</h3>
+    <input type="text" id="foodName" placeholder="輸入菜名 (如: 雞胸肉)">
+    <input type="number" id="calories" placeholder="熱量 (kcal)">
+    <input type="number" id="protein" placeholder="蛋白質 (g)">
+    <input type="number" id="fat" placeholder="脂肪 (g)">
+    <input type="number" id="carb" placeholder="碳水化合物 (g)">
+    <button onclick="addFood()">加入清單</button>
+    <ul id="foodList"></ul>
+  </div>
+</div>
+
+<script>
+// 1. 食物資料庫
+const foodDatabase = {
+  "雞胸肉": { cal: 115, pro: 23, fat: 2, carb: 0 },
+  "御飯糰": { cal: 200, pro: 4, fat: 3, carb: 38 },
+  "茶葉蛋": { cal: 75, pro: 7, fat: 5, carb: 1 },
+  "地瓜": { cal: 150, pro: 2, fat: 0.5, carb: 35 },
+  "牛肉麵": { cal: 650, pro: 30, fat: 25, carb: 80 }
+};
+
+// 2. 自動填入邏輯
+document.getElementById('foodName').addEventListener('input', function(e) {
+  let name = e.target.value.trim();
+  if (foodDatabase[name]) {
+    let f = foodDatabase[name];
+    document.getElementById('calories').value = f.cal;
+    document.getElementById('protein').value = f.pro;
+    document.getElementById('fat').value = f.fat;
+    document.getElementById('carb').value = f.carb;
+  }
+});
+
+// 3. 核心管理邏輯 (含日期歸檔)
+let foods = JSON.parse(localStorage.getItem('foods')) || [];
+
+function updateUI() {
+  let today = new Date().toISOString().slice(0, 10);
+  let tCal=0, tPro=0, tFat=0, tCarb=0;
+  let list = document.getElementById('foodList');
+  list.innerHTML = '<h4>今日飲食清單 (' + today + ')</h4>';
+  
+  // 只顯示今天的紀錄
+  foods.forEach((f, i) => {
+    if (f.date === today) {
+      tCal += f.cal; tPro += f.pro; tFat += f.fat; tCarb += f.carb;
+      let li = document.createElement('li');
+      li.innerHTML = `${f.name}: ${f.cal}kcal (P:${f.pro} F:${f.fat} C:${f.carb}g) <button onclick="del(${i})" style="width:auto">刪除</button>`;
+      list.appendChild(li);
+    }
+  });
+
+  document.getElementById('totalCal').innerText = tCal;
+  document.getElementById('totalPro').innerText = tPro;
+  document.getElementById('totalFat').innerText = tFat;
+  document.getElementById('totalCarb').innerText = tCarb;
+  document.getElementById('calProgress').style.width = Math.min(100, tCal/1800*100) + '%';
+}
+
+function addFood() {
+  let name = document.getElementById('foodName').value;
+  if(!name) return;
+  foods.push({
+    name: name,
+    date: new Date().toISOString().slice(0, 10), // 存入當天日期
+    cal: parseInt(document.getElementById('calories').value) || 0,
+    pro: parseInt(document.getElementById('protein').value) || 0,
+    fat: parseInt(document.getElementById('fat').value) || 0,
+    carb: parseInt(document.getElementById('carb').value) || 0
+  });
+  localStorage.setItem('foods', JSON.stringify(foods));
+  updateUI();
+  ['foodName','calories','protein','fat','carb'].forEach(id => document.getElementById(id).value = '');
+}
+
+function del(i) { foods.splice(i,1); localStorage.setItem('foods', JSON.stringify(foods)); updateUI(); }
+updateUI();
+</script>
+</body>
+</html>
